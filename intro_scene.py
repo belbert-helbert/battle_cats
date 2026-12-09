@@ -34,7 +34,7 @@ TEXT_BLOCKS = [
      "That's Pretty much it."]
 ]
 
-def _load_background(): 
+def load_background(): 
     background = pygame.image.load("intro_background.png").convert()
     background = pygame.transform.scale(background, (WIDTH, HEIGHT))
 
