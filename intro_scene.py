@@ -35,7 +35,135 @@ TEXT_BLOCKS = [
 ]
 
 def load_background(): 
-    background = pygame.image.load("intro_background.png").convert()
-    background = pygame.transform.scale(background, (WIDTH, HEIGHT))
+    try:
+        background = pygame.image.load("intro_background.png").convert()
+    except FileNotFoundError:
+        # Fallback if the image is missing from the directory
+        background = pygame.Surface((WIDTH, HEIGHT))
+        background.fill((30, 30, 30))
+    return pygame.transform.scale(background, (WIDTH, HEIGHT))
 
+class IntroScene(Scene):
+    def __init__(self, game):
+        super().__init__(game)
+        self.game = game
+        
+        # State machine and timing
+        self.state = "BLACK_TIME"
+        self.timer = 0.0
+        self.last_ticks = pygame.time.get_ticks()
+        
+        # Big Word Setup
+        self.logo_font = pygame.font.Font(None, 150)
+        self.logo_surf = self.logo_font.render(BIG_WORD, True, (255, 165, 0))
+        self.logo_rect = self.logo_surf.get_rect(center=(WIDTH // 2, HEIGHT // 2))
+        self.logo_alpha = 0
+        
+        # Background Setup
+        self.bg_surf = load_background()
+        self.bg_alpha = 0
+        
+        # Scrolling Text Setup
+        self.lore_font = pygame.font.Font(None, 40)
+        self.text_data = [] # Stores (surface, relative_y_position)
+        
+        line_spacing = 50
+        block_spacing = 100
+        current_rel_y = 0
+        
+        for block in TEXT_BLOCKS:
+            for line in block:
+                surf = self.lore_font.render(line, True, (255, 255, 255))
+                self.text_data.append((surf, current_rel_y))
+                current_rel_y += line_spacing
+            current_rel_y += block_spacing
+            
+        self.total_scroll_height = current_rel_y
+        self.scroll_y = HEIGHT + 50 # Start slightly below the screen
+        
+        # Final Fade Setup
+        self.fade_surf = pygame.Surface((WIDTH, HEIGHT))
+        self.fade_surf.fill((0, 0, 0))
+        self.fade_alpha = 0
 
+    def update(self):
+        # Calculate delta time in seconds
+        current_ticks = pygame.time.get_ticks()
+        dt = (current_ticks - self.last_ticks) / 1000.0
+        self.last_ticks = current_ticks
+        
+        self.timer += dt
+
+        if self.state == "BLACK_TIME":
+            if self.timer >= BLACK_TIME:
+                self.state = "WORD_FADE_IN"
+                self.timer = 0.0
+                
+        elif self.state == "WORD_FADE_IN":
+            self.logo_alpha = min(255, int((self.timer / WORD_FADE_IN) * 255))
+            if self.timer >= WORD_FADE_IN:
+                self.state = "WORD_HOLD"
+                self.timer = 0.0
+                self.logo_alpha = 255
+                
+        elif self.state == "WORD_HOLD":
+            if self.timer >= WORD_HOLD:
+                self.state = "BG_FADE_IN"
+                self.timer = 0.0
+                
+        elif self.state == "BG_FADE_IN":
+            progress = self.timer / BG_FADE_IN
+            self.bg_alpha = min(255, int(progress * 255))
+            self.logo_alpha = max(0, 255 - int(progress * 255))
+            if self.timer >= BG_FADE_IN:
+                self.state = "SCROLL"
+                self.timer = 0.0
+                self.bg_alpha = 255
+                self.logo_alpha = 0
+                
+        elif self.state == "SCROLL":
+            self.scroll_y -= SCROLL_SPEED * dt
+            
+            # If the last line is off the top of the screen, start the fade
+            if self.scroll_y + self.total_scroll_height < -100:
+                self.state = "END_FADE"
+                self.timer = 0.0
+                
+        elif self.state == "END_FADE":
+            self.fade_alpha = min(255, int((self.timer / END_FADE) * 255))
+            if self.timer >= END_FADE:
+                # Transition to the main menu here
+                # Example: self.game.change_scene(MainMenuScene(self.game))
+                pass 
+
+    def draw(self, surface):
+        # Base background
+        surface.fill((0, 0, 0))
+        
+        if self.state in ["WORD_FADE_IN", "WORD_HOLD"]:
+            self.logo_surf.set_alpha(self.logo_alpha)
+            surface.blit(self.logo_surf, self.logo_rect)
+            
+        elif self.state == "BG_FADE_IN":
+            self.bg_surf.set_alpha(self.bg_alpha)
+            surface.blit(self.bg_surf, (0, 0))
+            
+            self.logo_surf.set_alpha(self.logo_alpha)
+            surface.blit(self.logo_surf, self.logo_rect)
+            
+        elif self.state in ["SCROLL", "END_FADE"]:
+            # Draw fully visible background
+            surface.blit(self.bg_surf, (0, 0))
+            
+            # Draw text lines
+            for surf, rel_y in self.text_data:
+                y_pos = self.scroll_y + rel_y
+                # Only draw if the line is vertically on screen (optimization)
+                if -100 < y_pos < HEIGHT + 100:
+                    rect = surf.get_rect(center=(WIDTH // 2, int(y_pos)))
+                    surface.blit(surf, rect)
+            
+            # Apply fade out overlay at the very end
+            if self.state == "END_FADE":
+                self.fade_surf.set_alpha(self.fade_alpha)
+                surface.blit(self.fade_surf, (0, 0))
