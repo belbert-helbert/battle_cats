@@ -66,6 +66,10 @@ class IntroScene(Scene):
         # Scrolling Text Setup
         self.lore_font = pygame.font.Font(None, 40)
         self.text_data = [] # Stores (surface, relative_y_position)
+
+        #button
+        skip_image = pygame.image.load("skip_button.png").convert_alpha()
+        self.skip_button = ButtonClass(650, 50, skip_image, "skip")
         
         line_spacing = 50
         block_spacing = 100
