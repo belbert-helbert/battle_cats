@@ -5,7 +5,7 @@ from scene import Scene
 import math
 from ui import ButtonClass
 from settings import WIDTH, HEIGHT
-
+from graphic2 import *
 
 BLACK_TIME = 2.0          # plain black screen
 BIG_WORD = "PONOR"         
