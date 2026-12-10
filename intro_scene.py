@@ -8,7 +8,7 @@ from settings import WIDTH, HEIGHT
 from graphic2 import *
 
 BLACK_TIME = 2.0          # plain black screen
-BIG_WORD = "PONOR"         
+BIG_WORD = "PONOS"         
 WORD_FADE_IN = 1.5
 WORD_HOLD = 1.5
 BG_FADE_IN = 1.5          # word fades out while the background fades in
@@ -24,14 +24,15 @@ TEXT_BLOCKS = [
      "to fight back... because...",
      "these Cats... are too cute."],
     ["We are powerless to their reign.",
-     "We cannot stop their legion"],
+     "We cannot stop their legion."],
     ["Come to think of it", 
      "Cats have already invaded the internet too.",
-     "We have the best information technology systems"
+     "We have the best information technology systems",
      "and use them to look at Cats."] ,
     ["To be fair, ", 
-     " \"The Battle Cats aren't so bad.\" ",
-     "That's Pretty much it."]
+     " \"The Battle Cats\" aren't so bad. ",
+     "I mean, nobody can resist a cute cat.",],
+    ["Go Battle Cats!"]
 ]
 
 def load_background(): 
@@ -54,7 +55,7 @@ class IntroScene(Scene):
         self.last_ticks = pygame.time.get_ticks()
         
         # Big Word Setup
-        self.logo_font = pygame.font.Font(None, 150)
+        self.logo_font = pygame.font.Font(None, 160)
         self.logo_surf = self.logo_font.render(BIG_WORD, True, (255, 165, 0))
         self.logo_rect = self.logo_surf.get_rect(center=(WIDTH // 2, HEIGHT // 2))
         self.logo_alpha = 0
@@ -90,7 +91,7 @@ class IntroScene(Scene):
         self.fade_surf.fill((0, 0, 0))
         self.fade_alpha = 0
 
-    def update(self):
+    def update(self, dt):
         # Calculate delta time in seconds
         current_ticks = pygame.time.get_ticks()
         dt = (current_ticks - self.last_ticks) / 1000.0
@@ -126,12 +127,19 @@ class IntroScene(Scene):
                 self.logo_alpha = 0
                 
         elif self.state == "SCROLL":
-            self.scroll_y -= SCROLL_SPEED * dt
+            mouse_pressed = pygame.mouse.get_pressed()
+            if mouse_pressed[0]:  
+                current_scroll_speed = SCROLL_SPEED * 2  # 2x faster when held
+            else:
+                current_scroll_speed = SCROLL_SPEED
+                
+            self.scroll_y -= current_scroll_speed * dt
             
             # If the last line is off the top of the screen, start the fade
-            if self.scroll_y + self.total_scroll_height < -100:
+            if self.scroll_y + self.total_scroll_height < 0:
                 self.state = "END_FADE"
                 self.timer = 0.0
+            
                 
         elif self.state == "END_FADE":
             self.fade_alpha = min(255, int((self.timer / END_FADE) * 255))
