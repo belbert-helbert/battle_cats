@@ -17,10 +17,9 @@ class ButtonClass:
         self.is_hovered = False
 
     def update(self, events):
-        """
-        Updates the button state and checks for clicks. 
-        Returns True if the button was clicked this frame.
-        """
+        #Updates the button state and checks for clicks. 
+        # Returns True if the button was clicked this frame.
+        
         mouse_pos = pygame.mouse.get_pos()
         self.is_hovered = self.rect.collidepoint(mouse_pos)
 
@@ -32,7 +31,7 @@ class ButtonClass:
         return False
 
     def draw(self, surface):
-        """Renders the image or the dimmed image to the screen."""
+        # Renders the image or the dimmed image to the screen.
         if self.is_hovered:
             surface.blit(self.hover_image, self.rect.topleft)
         else:

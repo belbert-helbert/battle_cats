@@ -8,13 +8,14 @@ from settings import WIDTH, HEIGHT
 from graphic2 import *
 
 BLACK_TIME = 2.0          # plain black screen
-BIG_WORD = "PONOS"         
+BIG_WORD = "PONOS"        # the big word that appears in the middle of the screen 
 WORD_FADE_IN = 1.5
 WORD_HOLD = 1.5
 BG_FADE_IN = 1.5          # word fades out while the background fades in
 SCROLL_SPEED = 55         # pixels per second
 END_FADE = 1.5            # fade to black before the menu
 
+# Intro text blocks for the scrolling text. Each block is a list of lines.
 TEXT_BLOCKS = [
     ["Amongst all the global issues,",
      "civil wars, financial crises, terrorism",
@@ -35,14 +36,16 @@ TEXT_BLOCKS = [
     ["Go Battle Cats!"]
 ]
 
-def load_background(): 
-    try:
-        background = pygame.image.load("intro_background.png").convert()
-    except FileNotFoundError:
-        # Fallback if the image is missing from the directory
-        background = pygame.Surface((WIDTH, HEIGHT))
-        background.fill((30, 30, 30))
-    return pygame.transform.scale(background, (WIDTH, HEIGHT))
+# Function to load the background image, with a fallback if the image is missing.
+def load_background(type): 
+    if type.lower() == "intro":
+        try:
+            background = pygame.image.load("intro_background.png").convert()
+        except FileNotFoundError:
+            # Fallback if the image is missing from the directory
+            background = pygame.Surface((WIDTH, HEIGHT))
+            background.fill((30, 30, 30))
+        return pygame.transform.scale(background, (WIDTH, HEIGHT))
 
 class IntroScene(Scene):
     def __init__(self, game):
@@ -55,23 +58,20 @@ class IntroScene(Scene):
         self.last_ticks = pygame.time.get_ticks()
         
         # Big Word Setup
-        self.logo_font = pygame.font.Font(None, 160)
+        self.logo_font = pygame.font.Font(None, 250)
         self.logo_surf = self.logo_font.render(BIG_WORD, True, (255, 165, 0))
         self.logo_rect = self.logo_surf.get_rect(center=(WIDTH // 2, HEIGHT // 2))
         self.logo_alpha = 0
         
         # Background Setup
-        self.bg_surf = load_background()
+        self.bg_surf = load_background("intro")
         self.bg_alpha = 0
         
         # Scrolling Text Setup
         self.lore_font = pygame.font.Font(None, 40)
         self.text_data = [] # Stores (surface, relative_y_position)
 
-        #button
-        skip_image = pygame.image.load("skip_button.png").convert_alpha()
-        self.skip_button = ButtonClass(650, 50, skip_image, "skip")
-        
+        #initailization
         line_spacing = 50
         block_spacing = 100
         current_rel_y = 0
@@ -91,14 +91,26 @@ class IntroScene(Scene):
         self.fade_surf.fill((0, 0, 0))
         self.fade_alpha = 0
 
+        #button
+        skip_image = pygame.image.load("skip_button.png").convert_alpha()
+        self.skip_button = ButtonClass(WIDTH - 200, HEIGHT - 100, skip_image, "skip")
+
+    def handle_events(self, events):
+        if self.state == "SCROLL":
+            if self.skip_button.update(events):
+                self.state = "END_FADE"
+                self.timer = 0.0
+    
     def update(self, dt):
         # Calculate delta time in seconds
         current_ticks = pygame.time.get_ticks()
         dt = (current_ticks - self.last_ticks) / 1000.0
         self.last_ticks = current_ticks
-        
+
+        #accumulate timer
         self.timer += dt
 
+        #check progression of the scene
         if self.state == "BLACK_TIME":
             if self.timer >= BLACK_TIME:
                 self.state = "WORD_FADE_IN"
@@ -175,7 +187,11 @@ class IntroScene(Scene):
                     rect = surf.get_rect(center=(WIDTH // 2, int(y_pos)))
                     surface.blit(surf, rect)
             
-            # Apply fade out overlay at the very end
-            if self.state == "END_FADE":
-                self.fade_surf.set_alpha(self.fade_alpha)
-                surface.blit(self.fade_surf, (0, 0))
+        # Draw the skip button during SCROLL and END_FADE
+        if self.state in ["SCROLL", "END_FADE"]:
+            self.skip_button.draw(surface)
+
+        # Apply fade out overlay at the very end
+        if self.state == "END_FADE":
+            self.fade_surf.set_alpha(self.fade_alpha)
+            surface.blit(self.fade_surf, (0, 0))
