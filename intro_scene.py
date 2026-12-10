@@ -47,8 +47,10 @@ def load_background(type):
             background.fill((30, 30, 30))
         return pygame.transform.scale(background, (WIDTH, HEIGHT))
 
+# IntroScene class that manages the intro sequence, including the big word, background fade, scrolling text, and skip button.
 class IntroScene(Scene):
     def __init__(self, game):
+        # Initialize the IntroScene with the game instance and set up all necessary elements for the intro sequence.
         super().__init__(game)
         self.game = game
         
@@ -69,20 +71,22 @@ class IntroScene(Scene):
         
         # Scrolling Text Setup
         self.lore_font = pygame.font.Font(None, 40)
-        self.text_data = [] # Stores (surface, relative_y_position)
+        self.text_data = [] # Stores surface, relative_y_position
 
         #initailization
         line_spacing = 50
         block_spacing = 100
         current_rel_y = 0
-        
+
+        # Pre-render all text lines and calculate their relative positions for scrolling.
         for block in TEXT_BLOCKS:
             for line in block:
                 surf = self.lore_font.render(line, True, (255, 255, 255))
                 self.text_data.append((surf, current_rel_y))
                 current_rel_y += line_spacing
             current_rel_y += block_spacing
-            
+
+        # Store the total height of all text for scrolling calculations.
         self.total_scroll_height = current_rel_y
         self.scroll_y = HEIGHT + 50 # Start slightly below the screen
         
@@ -95,12 +99,14 @@ class IntroScene(Scene):
         skip_image = pygame.image.load("skip_button.png").convert_alpha()
         self.skip_button = ButtonClass(WIDTH - 200, HEIGHT - 100, skip_image, "skip")
 
+    # Handles events for the current scene, including checking if the skip button was clicked to transition to the end fade state.
     def handle_events(self, events):
         if self.state == "SCROLL":
             if self.skip_button.update(events):
                 self.state = "END_FADE"
                 self.timer = 0.0
     
+    # Updates the scene based on the current state, managing transitions between black screen, word fade-in, background fade-in, scrolling text, and end fade.
     def update(self, dt):
         # Calculate delta time in seconds
         current_ticks = pygame.time.get_ticks()
@@ -157,7 +163,7 @@ class IntroScene(Scene):
             self.fade_alpha = min(255, int((self.timer / END_FADE) * 255))
             if self.timer >= END_FADE:
                 # Transition to the main menu here
-                # Example: self.game.change_scene(MainMenuScene(self.game))
+                self.game.change_scene(MainMenuScene(self.game))
                 pass 
 
     def draw(self, surface):
