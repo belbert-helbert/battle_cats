@@ -6,6 +6,7 @@ import math
 from ui import ButtonClass
 from settings import WIDTH, HEIGHT
 from graphic2 import *
+from main_menu_scene import MainMenuScene
 
 BLACK_TIME = 2.0          # plain black screen
 BIG_WORD = "PONOS"        # the big word that appears in the middle of the screen 
