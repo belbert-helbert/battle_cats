@@ -1,1 +1,1 @@
-MainMenuScene()
+class MainMenuScene()
